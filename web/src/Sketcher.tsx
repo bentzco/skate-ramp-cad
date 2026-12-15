@@ -1,0 +1,74 @@
+import { useState, useEffect, type Dispatch, type SetStateAction } from 'react';
+import { Stage, Layer, Line, Circle } from 'react-konva';
+import type { KonvaEventObject } from 'konva/lib/Node';
+import Grid from './Grid';
+
+const SCALE = 0.25, W = 1000, H = 600, GROUND = H - 50, SNAP = 10;
+export type Pt = { x: number; y: number };
+
+type Props = { points: Pt[]; setPoints: Dispatch<SetStateAction<Pt[]>>; closed: boolean; setClosed: (c: boolean) => void; };
+
+const snap = (v: number) => Math.round(v / SNAP) * SNAP;
+const toPx = (p: Pt) => ({ x: p.x * SCALE, y: GROUND - p.y * SCALE });
+const toMm = (px: number, py: number): Pt => ({ x: snap(px / SCALE), y: Math.max(0, snap((GROUND - py) / SCALE)) });
+
+
+
+export default function Sketcher({ points, setPoints, closed, setClosed }: Props) {
+  const [selected, setSelected] = useState<number | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === 'Backspace' || e.key === 'Delete') && selected !== null) {
+        setPoints(pts => pts.filter((_, i) => i !== selected));
+        setSelected(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected]);
+
+  const onStageClick = (e: KonvaEventObject<MouseEvent>) => {
+    const pos = e.target.getStage()!.getPointerPosition()!;
+    if (GROUND - pos.y < 0) return; 
+    setPoints([...points, toMm(pos.x, pos.y)]);
+    setSelected(null);
+  };
+
+  const onDrag = (i: number) => (e: KonvaEventObject<DragEvent>) => {
+    const p = toMm(e.target.x(), e.target.y());
+    e.target.position(toPx(p)); 
+    setPoints(pts => pts.map((old, j) => (j === i ? p : old)));
+  };
+
+  const flat = points.flatMap(p => { const q = toPx(p); return [q.x, q.y]; });
+
+  return (
+    <>
+      <div style={{ padding: 8 }}>
+        <label>
+          <input type="checkbox" checked={closed} onChange={e => setClosed(e.target.checked)} /> Close shape
+        </label>
+        <button onClick={() => console.log(JSON.stringify(points))} style={{ marginLeft: 12 }}>Log points</button>
+        <button onClick={() => { setPoints([]); setSelected(null); }} style={{ marginLeft: 8 }}>Clear</button>
+      </div>
+      <Stage width={W} height={H} onClick={onStageClick}>
+        <Grid width={W} height={H} scale={SCALE} groundPx={GROUND} />
+        <Layer>
+          <Line points={flat} closed={closed} stroke="#1e6091" strokeWidth={2}
+            fill={closed ? 'rgba(30,96,145,0.15)' : undefined} />
+          {points.map((p, i) => {
+            const q = toPx(p);
+            return (
+              <Circle key={i} x={q.x} y={q.y} radius={6} draggable
+                fill={i === selected ? '#e76f51' : '#1e6091'}
+                onClick={e => { e.cancelBubble = true; setSelected(i); }}
+                onDragStart={() => setSelected(i)}
+                onDragMove={onDrag(i)} />
+            );
+          })}
+        </Layer>
+      </Stage>
+    </>
+  );
+}
