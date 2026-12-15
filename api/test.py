@@ -18,4 +18,9 @@ profile = b3d.Polyline(*pts, close=True)
 face = b3d.make_face(profile)
 ramp = b3d.extrude(face, amount=50)
 
-show(ramp)
+# show(ramp)
+
+b3d.export_stl(ramp, "quarter_pipe.stl", tolerance=0.1)
+
+imported_ramp = b3d.import_stl("quarter_pipe.stl")
+show(imported_ramp)
