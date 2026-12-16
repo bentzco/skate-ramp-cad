@@ -12,7 +12,7 @@ const snap = (v: number) => Math.round(v / SNAP) * SNAP;
 const toPx = (p: Pt) => ({ x: p.x * SCALE, y: GROUND - p.y * SCALE });
 const toMm = (px: number, py: number): Pt => ({ x: snap(px / SCALE), y: Math.max(0, snap((GROUND - py) / SCALE)) });
 
-
+const QUARTER_PIPE: Pt[] = [{ x: 1000, y: 0 }, { x: 3300, y: 0 }, { x: 3020, y: 20 }, { x: 2750, y: 80 }, { x: 2500, y: 190 }, { x: 2260, y: 330 }, { x: 2040, y: 510 }, { x: 1860, y: 710 }, { x: 1710, y: 950 }, { x: 1600, y: 1200 }, { x: 1000, y: 1200 }];
 
 export default function Sketcher({ points, setPoints, closed, setClosed }: Props) {
   const [selected, setSelected] = useState<number | null>(null);
@@ -51,6 +51,7 @@ export default function Sketcher({ points, setPoints, closed, setClosed }: Props
         </label>
         <button onClick={() => console.log(JSON.stringify(points))} style={{ marginLeft: 12 }}>Log points</button>
         <button onClick={() => { setPoints([]); setSelected(null); }} style={{ marginLeft: 8 }}>Clear</button>
+        <button onClick={() => { setPoints(QUARTER_PIPE); setClosed(true); }} style={{ marginLeft: 8 }}>Quarter-Pipe Template</button>
       </div>
       <Stage width={W} height={H} onClick={onStageClick}>
         <Grid width={W} height={H} scale={SCALE} groundPx={GROUND} />
