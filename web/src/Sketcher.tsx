@@ -10,7 +10,7 @@ type Props = { points: Pt[]; setPoints: Dispatch<SetStateAction<Pt[]>>; closed: 
 
 const snap = (v: number) => Math.round(v / SNAP) * SNAP;
 const toPx = (p: Pt) => ({ x: p.x * SCALE, y: GROUND - p.y * SCALE });
-const toMm = (px: number, py: number): Pt => ({ x: snap(px / SCALE), y: Math.max(0, snap((GROUND - py) / SCALE)) });
+const toMm = (px: number, py: number): Pt => ({ x: Math.max(0, snap(px / SCALE)), y: Math.max(0, snap((GROUND - py) / SCALE)) });
 
 const QUARTER_PIPE: Pt[] = [{ x: 1000, y: 0 }, { x: 3300, y: 0 }, { x: 3020, y: 20 }, { x: 2750, y: 80 }, { x: 2500, y: 190 }, { x: 2260, y: 330 }, { x: 2040, y: 510 }, { x: 1860, y: 710 }, { x: 1710, y: 950 }, { x: 1600, y: 1200 }, { x: 1000, y: 1200 }];
 
@@ -26,12 +26,12 @@ export default function Sketcher({ points, setPoints, closed, setClosed }: Props
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selected]);
+  }, [selected, setPoints]);
 
   const onStageClick = (e: KonvaEventObject<MouseEvent>) => {
     const pos = e.target.getStage()!.getPointerPosition()!;
     if (GROUND - pos.y < 0) return; 
-    setPoints([...points, toMm(pos.x, pos.y)]);
+    setPoints(pts => [...pts, toMm(pos.x, pos.y)]);
     setSelected(null);
   };
 
@@ -42,6 +42,7 @@ export default function Sketcher({ points, setPoints, closed, setClosed }: Props
   };
 
   const flat = points.flatMap(p => { const q = toPx(p); return [q.x, q.y]; });
+  const isClosed = closed && points.length >= 3;
 
   return (
     <>
@@ -51,32 +52,32 @@ export default function Sketcher({ points, setPoints, closed, setClosed }: Props
         </label>
         <button onClick={() => console.log(JSON.stringify(points))} style={{ marginLeft: 12 }}>Log points</button>
         <button onClick={() => { setPoints([]); setSelected(null); }} style={{ marginLeft: 8 }}>Clear</button>
-        <button onClick={() => { setPoints(QUARTER_PIPE); setClosed(true); }} style={{ marginLeft: 8 }}>Quarter-Pipe Template</button>
+        <button onClick={() => { setPoints(QUARTER_PIPE); setClosed(true); setSelected(null); }} style={{ marginLeft: 8 }}>Quarter-Pipe Template</button>
       </div>
       <Stage width={W} height={H} onClick={onStageClick}>
         <Grid width={W} height={H} scale={SCALE} groundPx={GROUND} />
         <Layer>
-          <Line points={flat} closed={closed} stroke="#1e6091" strokeWidth={2}
-            fill={closed ? 'rgba(30,96,145,0.15)' : undefined} />
+          <Line points={flat} closed={isClosed} stroke="#1e6091" strokeWidth={2}
+            fill={isClosed ? 'rgba(30,96,145,0.15)' : undefined} />
         {points.map((a, i) => {
                let b: Pt;
                 // check if there is a next point
                 if (i < points.length - 1) {
                      b = points[i + 1];
-                } else if (closed) {
+                } else if (isClosed) {
                     b = points[0];
                 } else {
                     return null;
                 }
 
                 // Find midpoint
-                let midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-                midpoint = toPx(midpoint);
+                const midpointMm = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+                const midpoint = toPx(midpointMm);
 
                 const length = Math.hypot(b.x - a.x, b.y - a.y);
 
               return (
-                <Text key={`Len-${i}`} x={midpoint.x} offsetX={20} y={midpoint.y - 10} align="center" text={`Length: ${length.toFixed(2)} mm: (${a.x}, ${a.y})`} fontSize={12} listening={false} fill="#fefefe" />
+                <Text key={`Len-${i}`} x={midpoint.x} width={60} offsetX={30} y={midpoint.y - 10} align="center" text={`${Math.round(length)} mm`} fontSize={12} listening={false} fill="#fefefe" />
               );
             })}
 
