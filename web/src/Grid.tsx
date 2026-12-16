@@ -4,13 +4,13 @@ type Props = { width: number; height: number; scale: number ; groundPx: number }
 
 export default function Grid({ width, height, scale, groundPx }: Props) {
   const lines = [];
-  const step = 10 * scale;
+  const step = 100 * scale;
 
   for (let x = 0; x < width; x += step) {
     lines.push(<Line key={`v-${x}`} points={[x, 0, x, height]} stroke="#ccc" strokeWidth={1} />);
   }
 
-  for (let y = 0; y < height; y += step) {
+  for (let y = groundPx; y >= 0; y -= step) {
     lines.push(<Line key={`h-${y}`} points={[0, y, width, y]} stroke="#ccc" strokeWidth={1} />);
   }
 

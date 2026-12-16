@@ -1,5 +1,5 @@
 import { useState, useEffect, type Dispatch, type SetStateAction } from 'react';
-import { Stage, Layer, Line, Circle } from 'react-konva';
+import { Stage, Layer, Line, Circle, Text } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import Grid from './Grid';
 
@@ -57,7 +57,29 @@ export default function Sketcher({ points, setPoints, closed, setClosed }: Props
         <Layer>
           <Line points={flat} closed={closed} stroke="#1e6091" strokeWidth={2}
             fill={closed ? 'rgba(30,96,145,0.15)' : undefined} />
-          {points.map((p, i) => {
+        {points.map((a, i) => {
+               let b: Pt;
+                // check if there is a next point
+                if (i < points.length - 1) {
+                     b = points[i + 1];
+                } else if (closed) {
+                    b = points[0];
+                } else {
+                    return null;
+                }
+
+                // Find midpoint
+                let midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+                midpoint = toPx(midpoint);
+
+                const length = Math.hypot(b.x - a.x, b.y - a.y);
+
+              return (
+                <Text key={`Len-${i}`} x={midpoint.x} offsetX={20} y={midpoint.y - 10} align="center" text={`Length: ${length.toFixed(2)} mm: (${a.x}, ${a.y})`} fontSize={12} listening={false} fill="#fefefe" />
+              );
+            })}
+
+        {points.map((p, i) => {
             const q = toPx(p);
             return (
               <Circle key={i} x={q.x} y={q.y} radius={6} draggable
