@@ -15,7 +15,7 @@ export default function Viewer({ points, width, isClosed }: Props) {
 
   return (
     <div style={{ height: 500 }}>
-      <Canvas camera={{ position: [0, 0, 20000], far: 100000 }}>
+      <Canvas camera={{ position: [4000, 2500, 5000], far: 20000 }}>
         <ambientLight intensity={0.5} />
         <directionalLight position={[2000, 4000, 3000]} />
         <gridHelper args={[6000, 60]} />

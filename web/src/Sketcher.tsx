@@ -19,6 +19,10 @@ export default function Sketcher({ points, setPoints, closed, setClosed }: Props
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Added ignore any key that comes from a form field to avoid interfering with typing
+      const t = e.target as HTMLElement;
+      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return;
+
       if ((e.key === 'Backspace' || e.key === 'Delete') && selected !== null) {
         setPoints(pts => pts.filter((_, i) => i !== selected));
         setSelected(null);
